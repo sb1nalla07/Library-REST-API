@@ -1,0 +1,5 @@
+# Каталог внутри нового тома должен принадлежать непривилегированному пользователю MinIO.
+FROM busybox:1.37 AS dirs
+RUN mkdir -p /volume/data
+FROM docker.io/chainguard/minio@sha256:a9e0dbb756a51d4fdbf529f1b8918ef497578517cb964d9a1c57ab7978dacd4a
+COPY --from=dirs --chown=65532:65532 /volume/ /volume/
