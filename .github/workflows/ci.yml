@@ -1,0 +1,25 @@
+name: Library API
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check . && ruff format --check .
+      - run: python scripts/init_env.py
+      - run: docker compose config --quiet
+      - run: docker compose up -d --build --wait --wait-timeout 180
+      - run: python -m pytest -q
+      - run: docker compose exec -T api python -m app.demo
+      - if: failure()
+        run: docker compose logs --tail 100 api db minio
+      - if: always()
+        run: docker compose down -v
